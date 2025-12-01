@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super Memory Duel: Asah Otak Anak</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Fredoka', sans-serif; }
+        
+        /* Perspektif untuk efek 3D flip */
+        .perspective-1000 { perspective: 1000px; }
+        
+        /* Container Kartu */
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            cursor: pointer;
+        }
+
+        /* Class saat kartu dibalik */
+        .card.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        /* Class saat kartu cocok */
+        .card.matched .card-inner {
+            transform: rotateY(180deg);
+            animation: popSuccess 0.5s ease-out forwards;
+        }
+        
+        /* Highlight border untuk kartu yang sudah match agar jelas */
+        .card.matched .card-back {
+            border-color: #22c55e; /* Green-500 */
+            border-width: 4px;
+            background-color: #f0fdf4; /* Green-50 */
+        }
+
+        /* Muka Depan dan Belakang Kartu */
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 0.75rem; /* rounded-xl */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Belakang Kartu (Pola penutup) - LOGO BINTANG */
+        .card-front {
+            background: linear-gradient(135deg, #6366f1, #a855f7);
+            color: white;
+            font-size: 1.5rem;
+        }
+
+        /* Depan Kartu (Gambar Emoji) - GAMBAR JELAS */
+        .card-back {
+            background-color: white;
+            transform: rotateY(180deg);
+            border: 2px solid #e5e7eb;
+        }
+
+        /* Animasi saat cocok: Sedikit membesar lalu kembali, tanpa hilang */
+        @keyframes popSuccess {
+            0% { transform: rotateY(180deg) scale(1); }
+            50% { transform: rotateY(180deg) scale(1.1); }
+            100% { transform: rotateY(180deg) scale(1); }
+        }
+
+        /* Animasi Giliran Pemain */
+        .player-active {
+            transform: scale(1.05);
+            border-color: #f59e0b; /* Amber border */
+            box-shadow: 0 0 15px rgba(245, 158, 11, 0.5);
+            z-index: 10;
+        }
+    </style>
+</head>
+<body class="bg-blue-50 h-screen flex flex-col overflow-hidden text-gray-800 select-none">
+
+    <!-- 1. HALAMAN MENU -->
+    <div id="menu-screen" class="absolute inset-0 z-20 bg-blue-50 flex flex-col items-center justify-center p-4 transition-transform duration-500">
+        <div class="text-center mb-10 animate-bounce">
+            <h1 class="text-5xl md:text-7xl font-bold text-indigo-600 drop-shadow-sm mb-2">
+                <i class="fa-solid fa-brain text-pink-500"></i> Memory Duel
+            </h1>
+            <p class="text-xl text-indigo-400 font-semibold">Latih Otak Bersama Teman!</p>
+        </div>
+
+        <div class="bg-white p-8 rounded-3xl shadow-xl w-full max-w-md border-4 border-indigo-100">
+            <h3 class="text-center text-gray-600 font-bold mb-4 uppercase tracking-wider">Pilih Jumlah Kartu</h3>
+            <div class="grid grid-cols-1 gap-3">
+                <button onclick="startGame(6)" class="py-3 px-6 bg-green-400 hover:bg-green-500 text-white rounded-xl font-bold text-lg shadow transition transform hover:scale-105 flex justify-between items-center">
+                    <span>🌱 Pemula</span> <span class="bg-white/20 px-2 rounded text-sm">6 Kartu</span>
+                </button>
+                <button onclick="startGame(10)" class="py-3 px-6 bg-blue-400 hover:bg-blue-500 text-white rounded-xl font-bold text-lg shadow transition transform hover:scale-105 flex justify-between items-center">
+                    <span>🚀 Mudah</span> <span class="bg-white/20 px-2 rounded text-sm">10 Kartu</span>
+                </button>
+                <button onclick="startGame(20)" class="py-3 px-6 bg-indigo-400 hover:bg-indigo-500 text-white rounded-xl font-bold text-lg shadow transition transform hover:scale-105 flex justify-between items-center">
+                    <span>⭐ Sedang</span> <span class="bg-white/20 px-2 rounded text-sm">20 Kartu</span>
+                </button>
+                <button onclick="startGame(30)" class="py-3 px-6 bg-purple-400 hover:bg-purple-500 text-white rounded-xl font-bold text-lg shadow transition transform hover:scale-105 flex justify-between items-center">
+                    <span>🔥 Sulit</span> <span class="bg-white/20 px-2 rounded text-sm">30 Kartu</span>
+                </button>
+                <button onclick="startGame(50)" class="py-3 px-6 bg-rose-400 hover:bg-rose-500 text-white rounded-xl font-bold text-lg shadow transition transform hover:scale-105 flex justify-between items-center">
+                    <span>🧠 Jenius</span> <span class="bg-white/20 px-2 rounded text-sm">50 Kartu</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. HALAMAN GAME -->
+    <div id="game-screen" class="absolute inset-0 z-10 flex flex-col bg-slate-100 translate-x-full transition-transform duration-500">
+        
+        <!-- Header / Scoreboard -->
+        <div class="bg-white shadow-md p-2 z-20">
+            <div class="max-w-5xl mx-auto flex justify-between items-center">
+                <!-- Tombol Kembali -->
+                <button onclick="backToMenu()" class="w-10 h-10 bg-gray-100 hover:bg-gray-200 rounded-full text-gray-500 transition">
+                    <i class="fa-solid fa-house"></i>
+                </button>
+
+                <!-- Papan Skor -->
+                <div class="flex gap-4 md:gap-8">
+                    <!-- Player 1 -->
+                    <div id="p1-card" class="player-active bg-blue-100 border-2 border-blue-200 px-4 py-2 rounded-xl flex flex-col items-center min-w-[100px] transition-all duration-300">
+                        <div class="text-xs font-bold text-blue-500 uppercase">Player 1</div>
+                        <div class="text-2xl font-bold text-blue-700" id="score-p1">0</div>
+                    </div>
+                    
+                    <!-- VS -->
+                    <div class="flex items-center text-gray-300 font-bold text-xl italic">VS</div>
+
+                    <!-- Player 2 -->
+                    <div id="p2-card" class="bg-red-100 border-2 border-red-200 px-4 py-2 rounded-xl flex flex-col items-center min-w-[100px] transition-all duration-300">
+                        <div class="text-xs font-bold text-red-500 uppercase">Player 2</div>
+                        <div class="text-2xl font-bold text-red-700" id="score-p2">0</div>
+                    </div>
+                </div>
+
+                <!-- Info Giliran (Mobile Only icon) -->
+                <div class="w-10 flex justify-center">
+                    <i class="fa-solid fa-gamepad text-gray-300"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Area Kartu -->
+        <div class="flex-1 overflow-y-auto p-4 flex items-center justify-center bg-doodle">
+            <div id="game-grid" class="grid gap-2 w-full max-w-5xl mx-auto">
+                <!-- Kartu akan digenerate JS -->
+            </div>
+        </div>
+        
+        <!-- Status Bar Bawah -->
+        <div class="bg-gray-800 text-white p-2 text-center text-sm">
+            Giliran: <span id="turn-text" class="font-bold text-yellow-400">Player 1</span>
+        </div>
+    </div>
+
+    <!-- 3. MODAL GAME OVER -->
+    <div id="game-over-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center px-4 bg-black/70 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl p-8 max-w-sm w-full text-center animate-[bounce_0.5s_ease-out]">
+            <div class="text-6xl mb-4">🏆</div>
+            <h2 class="text-3xl font-bold text-gray-800 mb-2">Permainan Selesai!</h2>
+            <p id="winner-text" class="text-xl text-indigo-600 font-bold mb-6">Player 1 Menang!</p>
+            
+            <div class="flex justify-center gap-4 text-sm text-gray-500 mb-8">
+                <div>P1: <span id="final-p1" class="font-bold text-gray-800">0</span></div>
+                <div>P2: <span id="final-p2" class="font-bold text-gray-800">0</span></div>
+            </div>
+
+            <button onclick="backToMenu()" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold shadow-lg transition">
+                Main Lagi
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. KOLEKSI 100 GAMBAR (EMOJI) ---
+        const imagePool = [
+            // Hewan
+            '🦁','🐯','🐻','🐨','🐼','🐹','🐰','🦊','🐸','🐙','🐵','🦄','🐝','🐞','🦋','🐌','🐢','🦖','🐍','🐳','🐬','🦈','🐘','🦏','🦛',
+            // Transportasi
+            '🚗','🚕','🚙','🚌','🚎','🏎️','🚓','🚑','🚒','🚐','🚚','🚜','🛵','🚲','🚂','🚄','✈️','🚀','🛸','🚁','⛵','🚢','⚓','🚧','🚦',
+            // Alam & Bunga
+            '🌵','🌲','🌳','🌴','🌻','🌼','🌷','🌹','🌺','🌸','🍄','🍁','🍂','🍃','🌍','🌙','☀️','⭐','⛈️','🌈','🔥','🌊','⛄','❄️','🪐',
+            // Ekspresi & Tubuh
+            '😀','😎','🥳','😡','😭','😱','🤔','😴','👻','👽','🤖','💩','👏','👍','👎','👊','👀','🧠','👄','👂','👃','🦷','🦶','🦵','💪',
+            // Makanan & Lainnya
+            '🍎','🍌','🍉','🍇','🍓','🍒','🍑','🍍','🥥','🥝','🍅','🍆','🥑','🥦','🥨','🥞','🍔','🍕','🍟','🌭','🍿','🍩','🍪','🎂','🧁'
+        ];
+
+        // --- 2. GAME STATE ---
+        let cards = [];
+        let flippedCards = [];
+        let matchedPairs = 0;
+        let totalPairs = 0;
+        let currentPlayer = 1; // 1 or 2
+        let scores = { 1: 0, 2: 0 };
+        let isProcessing = false; // Mencegah klik cepat
+
+        // --- 3. FUNGSI UTAMA ---
+
+        function startGame(totalCards) {
+            // Reset State
+            currentPlayer = 1;
+            scores = { 1: 0, 2: 0 };
+            matchedPairs = 0;
+            totalPairs = totalCards / 2;
+            flippedCards = [];
+            isProcessing = false;
+
+            updateScoreboard();
+            
+            // 1. Pilih Gambar Acak
+            const shuffledPool = imagePool.sort(() => 0.5 - Math.random());
+            const selectedImages = shuffledPool.slice(0, totalPairs);
+            
+            // 2. Duplikasi untuk membuat pasangan
+            const gameImages = [...selectedImages, ...selectedImages];
+            
+            // 3. Acak Posisi Kartu
+            gameImages.sort(() => 0.5 - Math.random());
+
+            // 4. Render Grid
+            const grid = document.getElementById('game-grid');
+            grid.innerHTML = '';
+            
+            let cols = 'grid-cols-3'; 
+            if (totalCards == 10) cols = 'grid-cols-4 sm:grid-cols-5'; 
+            if (totalCards == 20) cols = 'grid-cols-4 sm:grid-cols-5'; 
+            if (totalCards == 30) cols = 'grid-cols-5 sm:grid-cols-6'; 
+            if (totalCards == 50) cols = 'grid-cols-5 sm:grid-cols-8 md:grid-cols-10'; 
+
+            grid.className = `grid gap-2 w-full max-w-5xl mx-auto ${cols}`;
+
+            gameImages.forEach((img, index) => {
+                const card = document.createElement('div');
+                card.className = `card perspective-1000 h-24 sm:h-32 md:h-36 select-none`; 
+                if(totalCards > 30) card.className = `card perspective-1000 h-20 sm:h-24 select-none`;
+
+                card.dataset.value = img;
+                card.dataset.index = index;
+                card.onclick = () => flipCard(card);
+
+                card.innerHTML = `
+                    <div class="card-inner w-full h-full relative transition-transform duration-500 transform-style-3d">
+                        <!-- BAGIAN BELAKANG (TUTUPAN): Ganti ? dengan BINTANG -->
+                        <div class="card-front bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center text-white shadow-md border-2 border-indigo-300">
+                            <i class="fa-solid fa-star text-yellow-300 text-4xl drop-shadow-md animate-pulse"></i>
+                        </div>
+                        
+                        <!-- BAGIAN DEPAN (GAMBAR): Tetap terlihat saat match -->
+                        <div class="card-back bg-white rounded-xl flex items-center justify-center text-4xl sm:text-5xl shadow-md border-2 border-gray-200 absolute inset-0 backface-hidden">
+                            ${img}
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+
+            document.getElementById('menu-screen').classList.add('-translate-y-full');
+            document.getElementById('game-screen').classList.remove('translate-x-full');
+            document.getElementById('game-over-modal').classList.add('hidden');
+        }
+
+        function flipCard(card) {
+            if (isProcessing || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+
+            card.classList.add('flipped');
+            flippedCards.push(card);
+
+            if (flippedCards.length === 2) {
+                isProcessing = true;
+                checkForMatch();
+            }
+        }
+
+        function checkForMatch() {
+            const [card1, card2] = flippedCards;
+            const val1 = card1.dataset.value;
+            const val2 = card2.dataset.value;
+
+            if (val1 === val2) {
+                // MATCH!
+                setTimeout(() => {
+                    // Tambah class matched (gambar tetap muncul, ada border hijau)
+                    card1.classList.add('matched');
+                    card2.classList.add('matched');
+                    playSound('match');
+                    
+                    scores[currentPlayer] += 10;
+                    matchedPairs++;
+                    updateScoreboard();
+
+                    flippedCards = [];
+                    isProcessing = false;
+
+                    if (matchedPairs === totalPairs) {
+                        endGame();
+                    }
+                }, 500);
+            } else {
+                // NO MATCH
+                setTimeout(() => {
+                    card1.classList.remove('flipped');
+                    card2.classList.remove('flipped');
+                    playSound('fail');
+                    
+                    switchTurn();
+                    
+                    flippedCards = [];
+                    isProcessing = false;
+                }, 1000); 
+            }
+        }
+
+        function switchTurn() {
+            currentPlayer = currentPlayer === 1 ? 2 : 1;
+            updateScoreboard();
+        }
+
+        function updateScoreboard() {
+            document.getElementById('score-p1').innerText = scores[1];
+            document.getElementById('score-p2').innerText = scores[2];
+
+            const p1Card = document.getElementById('p1-card');
+            const p2Card = document.getElementById('p2-card');
+            const turnText = document.getElementById('turn-text');
+
+            if (currentPlayer === 1) {
+                p1Card.classList.add('player-active');
+                p2Card.classList.remove('player-active');
+                p2Card.classList.add('opacity-70');
+                p1Card.classList.remove('opacity-70');
+                turnText.innerText = "Player 1";
+                turnText.className = "font-bold text-blue-400";
+            } else {
+                p2Card.classList.add('player-active');
+                p1Card.classList.remove('player-active');
+                p1Card.classList.add('opacity-70');
+                p2Card.classList.remove('opacity-70');
+                turnText.innerText = "Player 2";
+                turnText.className = "font-bold text-red-400";
+            }
+        }
+
+        function endGame() {
+            setTimeout(() => {
+                const modal = document.getElementById('game-over-modal');
+                const winnerText = document.getElementById('winner-text');
+                
+                document.getElementById('final-p1').innerText = scores[1];
+                document.getElementById('final-p2').innerText = scores[2];
+
+                if (scores[1] > scores[2]) {
+                    winnerText.innerText = "🎉 Player 1 Menang! 🎉";
+                    winnerText.className = "text-2xl text-blue-600 font-bold mb-6";
+                } else if (scores[2] > scores[1]) {
+                    winnerText.innerText = "🎉 Player 2 Menang! 🎉";
+                    winnerText.className = "text-2xl text-red-600 font-bold mb-6";
+                } else {
+                    winnerText.innerText = "🤝 Seri! Hebat Semua! 🤝";
+                    winnerText.className = "text-2xl text-purple-600 font-bold mb-6";
+                }
+
+                modal.classList.remove('hidden');
+                playSound('win');
+            }, 800);
+        }
+
+        function backToMenu() {
+            document.getElementById('game-screen').classList.add('translate-x-full');
+            document.getElementById('menu-screen').classList.remove('-translate-y-full');
+            document.getElementById('game-over-modal').classList.add('hidden');
+        }
+
+        function playSound(type) {
+            // console.log("Sound: " + type); 
+        }
+
+    </script>
+</body>
+</html>
